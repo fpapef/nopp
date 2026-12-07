@@ -1,0 +1,29 @@
+NOPP 1.0 - le contrôle du bruit de tes Galaxy Buds2 Pro, depuis le PC
+=====================================================================
+
+INSTALLATION (rien à installer)
+1. Mets Nopp.exe dans un dossier où il restera, par exemple Documents\Nopp
+   (l'option « Démarrer avec Windows » retient cet emplacement).
+2. Double-clique sur Nopp.exe.
+   Si Windows affiche « Windows a protégé votre ordinateur » :
+   clique sur « Informations complémentaires » puis « Exécuter quand même ».
+3. Tes Buds doivent être connectés au PC en Bluetooth, comme pour écouter
+   de la musique. Nopp les trouve et s'y relie tout seul.
+
+UTILISATION
+  Ctrl + Alt + N        mode suivant : réduction de bruit > son ambiant > désactivé
+  Clic sur l'icône      ouvre le panneau : modes, batteries, volume du son ambiant
+  Clic droit            menu rapide, réglages, reconnecter, quitter
+
+Dans les réglages : changer le raccourci, ajouter un raccourci par mode,
+choisir les modes du cycle, afficher ou non la bulle à l'écran,
+démarrer avec Windows.
+
+ASTUCES
+- Windows 11 range parfois les nouvelles icônes sous la petite flèche ^
+  près de l'horloge. Glisse l'icône de Nopp dans la barre des tâches pour
+  l'avoir toujours visible.
+- « Les Buds refusent la liaison » : ferme l'appli Galaxy Buds de Samsung
+  (ou GalaxyBudsClient) si elle tourne. Une seule appli à la fois peut
+  piloter les écouteurs.
+- Un souci ? Réglages > « Ouvrir le journal » et envoie-le moi.
