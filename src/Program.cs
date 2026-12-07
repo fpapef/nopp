@@ -10,7 +10,7 @@ namespace Nopp
 {
     static class Program
     {
-        public const string Version = "1.0";
+        public const string Version = "1.1";
 
         [STAThread]
         static int Main(string[] args)
@@ -117,6 +117,7 @@ namespace Nopp
             link.Status.ChargingL = true;
             link.Status.BatteryR = 22;
             link.Status.PlacementR = Placement.Idle;
+            link.SetAmbientLevel(1);
             app.SetMode(NoiseMode.Off, false);
             Pump();
             Render(fl.ClientSize, fl.Render, Path.Combine(dir, "flyout-off.png"));

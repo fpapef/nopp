@@ -87,10 +87,35 @@ static class ProtocolTests
         session.Feed(ack, ack.Length);
         Check(session.Snapshot().Mode == NoiseMode.Anc, "Accusé de réception pris en compte");
 
-        // Volume ambiant Max = son très fort + niveau 3.
+        // Son ambiant personnalisé lu dans l'état complet : G 3, D 2, tonalité 3, très fort activé.
+        var sa = session.Snapshot();
+        Check(sa.AmbientCustomOn && sa.AmbientLeft == 3 && sa.AmbientRight == 2 && sa.AmbientTone == 3, "Son ambiant personnalisé lu (G 3, D 2, tonalité 3)");
+        Check(sa.AmbientLevel == 3, "Niveau affiché = Fort (+1)");
+
+        // Passage à « Très bas » : coupe le très fort, puis règle les deux côtés à 0 en gardant la tonalité.
         int before = sent.Count;
-        session.SetAmbientLevel(3);
-        Check(sent.Count == before + 2 && sent[before][3] == MsgId.ExtraHighAmbient && sent[before + 1][3] == MsgId.AmbientVolume && sent[before + 1][4] == 3, "Volume ambiant Max");
+        session.SetAmbientLevel(0);
+        Check(sent.Count == before + 2, "Deux ordres envoyés pour Très bas");
+        Check(sent[before][3] == MsgId.ExtraHighAmbient && sent[before][4] == 0, "Très fort désactivé");
+        Check(sent[before + 1][3] == MsgId.CustomizeAmbient && sent[before + 1][4] == 1 && sent[before + 1][5] == 0 && sent[before + 1][6] == 0 && sent[before + 1][7] == 3, "Personnalisation 0/0, tonalité gardée");
+        Check(session.Snapshot().AmbientLevel == 0, "Niveau affiché = Très bas");
+
+        // Passage à « Max » : active le très fort puis +2 des deux côtés.
+        before = sent.Count;
+        session.SetAmbientLevel(4);
+        Check(sent.Count == before + 2 && sent[before][3] == MsgId.ExtraHighAmbient && sent[before][4] == 1 && sent[before + 1][5] == 4 && sent[before + 1][6] == 4, "Max : très fort + niveau 4");
+        Check(session.Snapshot().AmbientLevel == 4, "Niveau affiché = Max");
+
+        // Retour à « Normal » : rend la main au réglage d'origine.
+        before = sent.Count;
+        session.SetAmbientLevel(2);
+        Check(sent[sent.Count - 1][3] == MsgId.CustomizeAmbient && sent[sent.Count - 1][4] == 0, "Normal : personnalisation désactivée");
+        Check(session.Snapshot().AmbientLevel == 2, "Niveau affiché = Normal");
+
+        // Accusé de réception des écouteurs pour la personnalisation.
+        var ackC = Frame.Encode(MsgId.Ack, MsgId.CustomizeAmbient, 1, 1, 1, 2, 0, 0);
+        session.Feed(ackC, ackC.Length);
+        Check(session.Snapshot().AmbientLevel == 1, "Accusé de personnalisation lu (niveau Bas)");
 
         // Mise à jour courte (batteries).
         var shortSt = Frame.Encode(MsgId.StatusUpdated, 13, 57, 61, 1, 0, 0x11, 40, 0x10);

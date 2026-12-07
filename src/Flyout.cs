@@ -19,10 +19,10 @@ namespace Nopp
 
         static readonly NoiseMode[] Modes = { NoiseMode.Anc, NoiseMode.Ambient, NoiseMode.Off };
         static readonly string[] TileLabels = { "Réduction\nde bruit", "Son ambiant", "Désactivé" };
-        static readonly string[] SegLabels = { "Faible", "Moyen", "Fort", "Max" };
+        static readonly string[] SegLabels = { "Très bas", "Bas", "Normal", "Fort", "Max" };
 
         readonly RectangleF[] tileR = new RectangleF[3];
-        readonly RectangleF[] segR = new RectangleF[4];
+        readonly RectangleF[] segR = new RectangleF[5];
         RectangleF gearR, linkR = RectangleF.Empty;
         Action linkAction;
         int hTile = -1, hSeg = -1;
@@ -63,8 +63,8 @@ namespace Nopp
             gearR = R(W - P - 36, 18, 36, 36);
             float tw = (W - 2 * P - 2 * 10) / 3f;
             for (int i = 0; i < 3; i++) tileR[i] = R(P + i * (tw + 10), TilesY, tw, TilesH);
-            float sw = (W - 2 * P - 28) / 4f;
-            for (int i = 0; i < 4; i++) segR[i] = R(P + 14 + i * sw, AmbY + 38, sw, 30);
+            float sw = (W - 2 * P - 28) / 5f;
+            for (int i = 0; i < 5; i++) segR[i] = R(P + 14 + i * sw, AmbY + 38, sw, 30);
         }
 
         protected override CreateParams CreateParams
@@ -273,7 +273,7 @@ namespace Nopp
                     break;
                 default:
                     title = "Tes Buds ne sont pas reliés au PC";
-                    sub = "Ouvre le boîtier près du PC : dès qu'ils sont connectés en Bluetooth, Nopp les prend en main.";
+                    sub = "Déjà connectés dans Windows ? Désactive « Utiliser l'audio LE » sur leur page Bluetooth.";
                     link = "Ouvrir les paramètres Bluetooth";
                     act = TrayApp.OpenBluetoothSettings;
                     break;
@@ -326,8 +326,8 @@ namespace Nopp
 
             var track = R(P + 14, AmbY + 38, W - 2 * P - 28, 30);
             Theme.FillRound(g, track, X(9), Theme.Card2);
-            int level = Math.Min(3, st.AmbientVolume);
-            for (int i = 0; i < 4; i++)
+            int level = st.AmbientLevel;
+            for (int i = 0; i < 5; i++)
             {
                 var sr = segR[i];
                 bool sel = on && level == i;
@@ -335,7 +335,7 @@ namespace Nopp
                 if (sel) Theme.FillRound(g, Inset(sr, X(3)), X(7), Theme.Amb);
                 else if (hov) Theme.FillRound(g, Inset(sr, X(3)), X(7), Theme.Line);
                 Color c = sel ? Theme.Bg : on ? Theme.Sub : Theme.Faint;
-                Theme.DrawText(g, SegLabels[i], Theme.F(8.5f, sel), c, sr, StringAlignment.Center, StringAlignment.Center);
+                Theme.DrawText(g, SegLabels[i], Theme.F(8.25f, sel), c, sr, StringAlignment.Center, StringAlignment.Center);
             }
         }
 

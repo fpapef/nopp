@@ -11,7 +11,7 @@
 ## Ce que fait Nopp
 
 - **Ctrl + Alt + N** passe au mode suivant : réduction de bruit, son ambiant, désactivé. Une bulle discrète en bas de l'écran confirme le nouveau mode.
-- **Un panneau près de l'horloge** (clic sur l'icône) : les trois modes, la batterie de chaque écouteur et du boîtier, le volume du son ambiant (Faible, Moyen, Fort, Max).
+- **Un panneau près de l'horloge** (clic sur l'icône) : les trois modes, la batterie de chaque écouteur et du boîtier, le volume du son ambiant en 5 crans (Très bas, Bas, Normal, Fort, Max).
 - **L'icône change avec le mode**, et Nopp suit aussi les changements faits en touchant les écouteurs.
 - **Réglages** : raccourci modifiable, un raccourci direct par mode, choix des modes du cycle, bulle à l'écran, clic sur l'icône = mode suivant, démarrage avec Windows.
 - Se connecte tout seul dès que les Buds sont reliés au PC, et se reconnecte après une coupure.
@@ -32,9 +32,10 @@ Il faut Windows 10 ou 11. Le .NET Framework 4 dont Nopp a besoin est déjà pré
 
 | Ce que tu vois | Ce qu'il faut faire |
 |---|---|
+| « En attente des écouteurs » alors que Windows les dit connectés | Windows les relie en audio LE. Dans *Paramètres > Bluetooth et appareils*, ouvre tes Buds, désactive « Utiliser l'audio LE lorsqu'il est disponible », puis *Déconnecter* et *Connecter*. |
 | « Les Buds refusent la liaison » | Ferme l'appli Galaxy Buds de Samsung (ou GalaxyBudsClient) : une seule appli à la fois peut piloter les écouteurs. |
 | L'icône n'apparaît pas | Windows 11 range les nouvelles icônes sous la flèche ^ près de l'horloge : glisse-la dans la barre des tâches. |
-| Autre souci | *Réglages > Ouvrir le journal* : le fichier `%APPDATA%\Nopp\nopp.log` garde la trace des connexions. |
+| Autre souci | *Réglages > Ouvrir le journal* : le fichier `%APPDATA%\Nopp\nopp.log` raconte les échanges avec les écouteurs. |
 
 <p align="center"><img src="docs/reglages.png" width="420" alt="Les réglages de Nopp"></p>
 
@@ -43,7 +44,7 @@ Il faut Windows 10 ou 11. Le .NET Framework 4 dont Nopp a besoin est déjà pré
 Les Galaxy Buds ont un canal série Bluetooth (RFCOMM) que l'appli Galaxy Wearable utilise pour les réglages. Nopp s'y connecte avec les sockets Bluetooth de Windows et échange de petites trames : `FD`, taille, identifiant, données, CRC-16, `DD`.
 
 - Le mode se change avec le message `0x78` (0 = désactivé, 1 = réduction de bruit, 2 = son ambiant).
-- Le volume du son ambiant se règle avec le message `0x84`, et « Max » active l'option « très fort » (`0x96`).
+- Sur les Buds2 Pro, le volume du son ambiant passe par la personnalisation du son ambiant (`0x82`, de −2 à +2) et l'option « très fort » (`0x96`).
 - L'état complet (batteries, port, mode) arrive dès la connexion (`0x61`), puis à chaque changement.
 
 Le protocole a été documenté par le projet libre [GalaxyBudsClient](https://github.com/timschneeb/GalaxyBudsClient) ; le code de Nopp est écrit à part. Nopp n'est ni affilié à Samsung ni soutenu par Samsung.

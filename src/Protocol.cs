@@ -17,6 +17,7 @@ namespace Nopp
         public const byte ExtendedStatusUpdated = 97;
         public const byte NoiseControlsUpdate = 119;
         public const byte NoiseControls = 120;
+        public const byte CustomizeAmbient = 130;
         public const byte AmbientVolume = 132;
         public const byte ManagerInfo = 136;
         public const byte ExtraHighAmbient = 150;
@@ -142,7 +143,27 @@ namespace Nopp
         public NoiseMode Mode = NoiseMode.Off;
         public int AmbientVolume = -1;
         public bool ExtraHighAmbient;
+        public bool AmbientCustomOn;
+        public int AmbientLeft = -1, AmbientRight = -1, AmbientTone = -1;
         public int Revision = -1;
+
+        /// <summary>
+        /// Niveau du son ambiant des Buds2 Pro, de 0 à 4 (−2, −1, normal, +1, +2).
+        /// Il passe par le « son ambiant personnalisé » ; +1 et +2 demandent l'option « très fort ».
+        /// </summary>
+        public int AmbientLevel
+        {
+            get
+            {
+                if (AmbientLeft < 0) return -1;
+                if (!AmbientCustomOn) return 2;
+                int lvl = (AmbientLeft + AmbientRight + 1) / 2;
+                if (lvl < 0) lvl = 0;
+                if (lvl > 4) lvl = 4;
+                if (!ExtraHighAmbient && lvl > 2) lvl = 2;
+                return lvl;
+            }
+        }
 
         public BudsStatus Clone() { return (BudsStatus)MemberwiseClone(); }
 
@@ -170,6 +191,13 @@ namespace Nopp
                     BatteryCase = p[7];
                     if (p.Length > 12 && p[12] <= 2) { Mode = (NoiseMode)p[12]; ModeKnown = true; }
                     if (p.Length > 23) AmbientVolume = p[23];
+                    if (p.Length > 31)
+                    {
+                        AmbientCustomOn = p[29] == 1;
+                        AmbientLeft = p[30] >> 4;
+                        AmbientRight = p[30] & 0x0F;
+                        AmbientTone = p[31];
+                    }
                     // Champs propres aux Buds2 Pro, selon la révision du micrologiciel.
                     if (Revision >= 11 && p.Length > 43) SetCharging(p[43]);
                     if (Revision >= 13 && p.Length > 45) ExtraHighAmbient = p[45] == 1;
@@ -202,6 +230,14 @@ namespace Nopp
                     }
                     if (p[0] == MsgId.AmbientVolume) { AmbientVolume = p[1]; return ChangeKind.Ack; }
                     if (p[0] == MsgId.ExtraHighAmbient) { ExtraHighAmbient = p[1] == 1; return ChangeKind.Ack; }
+                    if (p[0] == MsgId.CustomizeAmbient && p.Length >= 5)
+                    {
+                        AmbientCustomOn = p[1] == 1;
+                        AmbientLeft = p[2];
+                        AmbientRight = p[3];
+                        AmbientTone = p[4];
+                        return ChangeKind.Ack;
+                    }
                     return ChangeKind.None;
             }
             return ChangeKind.None;
@@ -217,8 +253,14 @@ namespace Nopp
         readonly object gate = new object();
 
         public event Action<BudsStatus, ChangeKind> Changed;
+        public Action<string> Trace;
+        bool firstStatusLogged;
 
         public Session(Action<byte[]> write) { this.write = write; }
+
+        static string Hex(byte[] b) { return BitConverter.ToString(b).Replace("-", " "); }
+
+        void T(string msg) { var t = Trace; if (t != null) t(msg); }
 
         public BudsStatus Snapshot() { lock (gate) return status.Clone(); }
 
@@ -227,6 +269,15 @@ namespace Nopp
             foreach (var f in parser.Feed(data, 0, count))
             {
                 if (f.IsFragment) continue;
+                if (f.Id == MsgId.ExtendedStatusUpdated && !firstStatusLogged)
+                {
+                    firstStatusLogged = true;
+                    T("État complet reçu : " + Hex(f.Payload));
+                }
+                else if (f.Id == MsgId.Ack || f.Id == MsgId.NoiseControlsUpdate)
+                {
+                    T("Reçu " + f.Id + " : " + Hex(f.Payload));
+                }
                 ChangeKind kind;
                 BudsStatus snap;
                 lock (gate)
@@ -240,7 +291,11 @@ namespace Nopp
             }
         }
 
-        public void Send(byte id, params byte[] payload) { write(Frame.Encode(id, payload)); }
+        public void Send(byte id, params byte[] payload)
+        {
+            T("Envoi " + id + " : " + Hex(payload ?? new byte[0]));
+            write(Frame.Encode(id, payload));
+        }
 
         public void SetMode(NoiseMode m)
         {
@@ -255,18 +310,32 @@ namespace Nopp
             Raise(snap, ChangeKind.Local);
         }
 
-        /// <summary>Niveaux 0 à 2 ; 3 = « Max » (active le son ambiant très fort).</summary>
+        /// <summary>
+        /// Niveau 0 à 4 (−2, −1, normal, +1, +2), appliqué aux deux écouteurs.
+        /// « Normal » rend la main au réglage d'origine de Samsung.
+        /// </summary>
         public void SetAmbientLevel(int level)
         {
             if (level < 0) level = 0;
-            if (level > 3) level = 3;
-            if (level == 3) Send(MsgId.ExtraHighAmbient, 1);
-            Send(MsgId.AmbientVolume, (byte)level);
+            if (level > 4) level = 4;
+            bool extra = level >= 3;
+            int tone;
+            bool extraNow;
+            lock (gate)
+            {
+                tone = status.AmbientTone >= 0 && status.AmbientTone <= 4 ? status.AmbientTone : 2;
+                extraNow = status.ExtraHighAmbient;
+            }
+            if (extra != extraNow) Send(MsgId.ExtraHighAmbient, (byte)(extra ? 1 : 0));
+            if (level == 2) Send(MsgId.CustomizeAmbient, 0, 2, 2, (byte)tone);
+            else Send(MsgId.CustomizeAmbient, 1, (byte)level, (byte)level, (byte)tone);
             BudsStatus snap;
             lock (gate)
             {
-                status.AmbientVolume = level;
-                if (level == 3) status.ExtraHighAmbient = true;
+                status.ExtraHighAmbient = extra;
+                status.AmbientCustomOn = level != 2;
+                status.AmbientLeft = status.AmbientRight = level;
+                status.AmbientTone = tone;
                 snap = status.Clone();
             }
             Raise(snap, ChangeKind.Local);

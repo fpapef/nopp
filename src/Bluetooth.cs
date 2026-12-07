@@ -231,6 +231,7 @@ namespace Nopp
         Session session;
         List<BtDevice> devices = new List<BtDevice>();
         int failures;
+        string lastDeviceSig = "";
 
         public override void Start()
         {
@@ -312,6 +313,9 @@ namespace Nopp
                     continue;
                 }
                 lock (devLock) devices = buds;
+                string sig = "";
+                foreach (var d in buds) sig += d.Name + " [" + d.AddressText + "] " + (d.Connected ? "connecté" : "non connecté") + " ; ";
+                if (sig != lastDeviceSig) { lastDeviceSig = sig; Log.Write("Buds associés : " + (sig.Length > 0 ? sig : "aucun")); }
 
                 var target = Choose(buds);
                 if (target == null)
@@ -372,6 +376,7 @@ namespace Nopp
         {
             var ns = new NetworkStream(s, false);
             var sess = new Session(bytes => { lock (writeLock) ns.Write(bytes, 0, bytes.Length); });
+            sess.Trace = Log.Write;
             sess.Changed += (st, k) => RaiseStatus(st, k);
             lock (sessionLock) session = sess;
             RaiseStatus(sess.Snapshot(), ChangeKind.Status);
@@ -405,7 +410,8 @@ namespace Nopp
         {
             BatteryL = 82, BatteryR = 79, BatteryCase = 64,
             PlacementL = Placement.Wearing, PlacementR = Placement.Wearing,
-            ModeKnown = true, Mode = NoiseMode.Anc, AmbientVolume = 1, Revision = 13
+            ModeKnown = true, Mode = NoiseMode.Anc, AmbientVolume = 3, Revision = 13,
+            AmbientCustomOn = false, AmbientLeft = 2, AmbientRight = 2, AmbientTone = 2
         };
         Timer timer;
 
@@ -445,7 +451,9 @@ namespace Nopp
         public override bool SetAmbientLevel(int level)
         {
             if (State != LinkState.Connected) return false;
-            st.AmbientVolume = level;
+            st.ExtraHighAmbient = level >= 3;
+            st.AmbientCustomOn = level != 2;
+            st.AmbientLeft = st.AmbientRight = level;
             RaiseStatus(st.Clone(), ChangeKind.Local);
             return true;
         }
